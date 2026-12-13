@@ -1,0 +1,95 @@
+; ============================================================================
+; Microcoded XOR Encryption & Decryption Verification Program
+; Authors: M. Shaheer Haroon (09-134242-028) & Abdul Haseeb (09-134242-002)
+; ============================================================================
+
+; --- TEST CASE 1: Round Trip (Input: [25, 7, 50], KEY = 12) ---
+; Expected Ciphertext: [21, 11, 62] | Expected Decrypted: [25, 7, 50]
+
+Start:      LDK     key1            ; KEY <- 12
+            LDX     plain1          ; X <- address of plain1
+            LDY     cipher1         ; Y <- address of cipher1
+            LDC     3               ; COUNT <- 3 words
+
+EncLoop1:   LDXI                    ; ACC <- RAM[X], X++
+            XORK                    ; ACC <- ACC XOR KEY
+            STYI                    ; RAM[Y] <- ACC, Y++
+            DEC                     ; COUNT--
+            BNZ     EncLoop1        ; Repeat if COUNT != 0
+
+; Pass 2: Decrypt cipher1 -> recov1 using the same KEY
+            LDX     cipher1         ; X <- address of cipher1
+            LDY     recov1          ; Y <- address of recov1
+            LDC     3               ; COUNT <- 3 words
+
+DecLoop1:   LDXI                    ; ACC <- RAM[X], X++
+            XORK                    ; ACC <- ACC XOR KEY
+            STYI                    ; RAM[Y] <- ACC, Y++
+            DEC                     ; COUNT--
+            BNZ     DecLoop1        ; Repeat if COUNT != 0
+
+
+; --- TEST CASE 2: Zero Key (Input: [0, 25, 65535], KEY = 0) ---
+; Expected Ciphertext: [0, 25, 65535] (Identical to input)
+
+            LDK     key0            ; KEY <- 0
+            LDX     plain2          ; X <- address of plain2
+            LDY     cipher2         ; Y <- address of cipher2
+            LDC     3               ; COUNT <- 3 words
+
+EncLoop2:   LDXI
+            XORK
+            STYI
+            DEC
+            BNZ     EncLoop2
+
+
+; --- TEST CASE 3: All-Ones Key (Input: [0, 255], KEY = 65535) ---
+; Expected Ciphertext: [65535, 65280] | Expected Decrypted: [0, 255]
+
+            LDK     keyMax          ; KEY <- 65535 (0xFFFF)
+            LDX     plain3          ; X <- address of plain3
+            LDY     cipher3         ; Y <- address of cipher3
+            LDC     2               ; COUNT <- 2 words
+
+EncLoop3:   LDXI
+            XORK
+            STYI
+            DEC
+            BNZ     EncLoop3
+
+            LDX     cipher3
+            LDY     recov3
+            LDC     2
+
+DecLoop3:   LDXI
+            XORK
+            STYI
+            DEC
+            BNZ     DecLoop3
+
+            HALT                    ; Stop execution
+
+
+; ============================================================================
+; DATA SECTION (16-bit Words in MainRAM)
+; ============================================================================
+
+; Keys
+key1:       .data 1 12
+key0:       .data 1 0
+keyMax:     .data 1 65535
+
+; Test Case 1 Arrays
+plain1:     .data 3 [25, 7, 50]
+cipher1:    .data 3 [0, 0, 0]
+recov1:     .data 3 [0, 0, 0]
+
+; Test Case 2 Arrays
+plain2:     .data 3 [0, 25, 65535]
+cipher2:    .data 3 [0, 0, 0]
+
+; Test Case 3 Arrays
+plain3:     .data 2 [0, 255]
+cipher3:    .data 2 [0, 0]
+recov3:     .data 2 [0, 0]
